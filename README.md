@@ -2,6 +2,9 @@
 
 These dotfiles are hyper-specific to my personal dev environment. If it's helpful for you to copy/modify then awesome, but if not no worries. :)
 
+> [!TIP]
+> I also included a copy of my favorite Rubocop config file, which is useful for copying into new projects. It doens't get installed anywhere, you just gotta know that it's here. ;)
+
 It installs essential tools and applications such as:
 
 * Hack Nerd Font Mono
