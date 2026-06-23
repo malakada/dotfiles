@@ -13,10 +13,12 @@ return {
 	main = "nvim-treesitter.configs",
 	opts = {
 		ensure_installed = {
+			"astro",
 			"bash",
 			"comment",
 			"css",
 			"diff",
+			"embedded_template", -- ERB (Rails views)
 			"git_config",
 			"git_rebase",
 			"gitattributes",
@@ -28,20 +30,24 @@ return {
 			"javascript",
 			"jsdoc",
 			"json",
+			"liquid", -- Shopify themes
 			"lua",
 			"luadoc",
 			"markdown",
 			"markdown_inline",
 			"php",
+			"python",
 			"regex",
 			"ruby",
 			"scss",
 			"sql",
 			"tmux",
+			"toml",
 			"tsx",
 			"typescript",
 			"vim",
 			"vimdoc",
+			"vue",
 			"yaml",
 			"xml",
 		},
@@ -76,7 +82,9 @@ return {
 	},
 	config = function(_, opts)
 		require("nvim-treesitter.configs").setup(opts)
-		require("nvim-treesitter.install").compilers = { "zig" }
+		-- Prefer clang/cc (system toolchain) over zig: zig 0.13 fails to compile
+		-- several parsers (e.g. php), which is why :TSUpdate was erroring.
+		require("nvim-treesitter.install").compilers = { "clang", "cc", "gcc", "zig" }
 
 		local parsers = require("nvim-treesitter.parsers")
 		local parser_configs = parsers.get_parser_configs()

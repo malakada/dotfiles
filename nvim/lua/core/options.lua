@@ -20,6 +20,11 @@ vim.o.writebackup = false
 -- Turn off swapfile
 vim.o.swapfile = false
 
+-- Automatically re-read files that changed on disk (paired with the checktime
+-- autocmd in autocommands.lua). Stops the "file changed since editing started"
+-- block when something edits the file underneath you.
+vim.o.autoread = true
+
 -- Set line numbers always
 vim.wo.number = true
 

@@ -15,6 +15,9 @@ require("lazy").setup({
 	spec = {
 		{ import = "plugins" },
 		{ import = "plugins.colorscheme" },
+		-- lazy's import does not recurse into subdirectories, so the LSP config
+		-- (lua/plugins/lsp/) has to be imported explicitly, same as colorscheme.
+		{ import = "plugins.lsp" },
 	},
 	change_detection = {
 		notify = false,

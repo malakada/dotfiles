@@ -33,6 +33,19 @@ return {
 				},
 				view = "mini",
 			},
+			-- Hush the nvim-lspconfig "framework is deprecated" notice + its
+			-- backtrace. We still use the classic require('lspconfig') API (so
+			-- does tailwind-tools); it works through v3.0.0 — this is just noise.
+			{
+				filter = {
+					any = {
+						{ find = "require%('lspconfig'%)" },
+						{ find = "removed in nvim%-lspconfig" },
+						{ find = "tailwind%-tools" },
+					},
+				},
+				opts = { skip = true },
+			},
 		},
 		presets = {
 			bottom_search = true,

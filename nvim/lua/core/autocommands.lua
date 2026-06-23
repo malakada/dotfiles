@@ -18,6 +18,29 @@ vim.api.nvim_create_autocmd("GUIEnter", {
 	command = "set vb t_vb=",
 })
 
+-------------------------------------------------------
+-- Auto-reload buffers when the file changes on disk --
+-------------------------------------------------------
+
+-- `autoread` only reloads on certain events; trigger :checktime ourselves when
+-- we come back to nvim or the cursor goes idle so updates land without :e.
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "CursorHoldI" }, {
+	pattern = "*",
+	callback = function()
+		if vim.fn.mode() ~= "c" and vim.fn.getcmdwintype() == "" then
+			vim.cmd("silent! checktime")
+		end
+	end,
+})
+
+-- Let me know when a buffer was reloaded from disk.
+vim.api.nvim_create_autocmd("FileChangedShellPost", {
+	pattern = "*",
+	callback = function()
+		vim.notify("File changed on disk — buffer reloaded.", vim.log.levels.WARN)
+	end,
+})
+
 ---------------------------------------------
 -- Function to delete trailing white space --
 ---------------------------------------------
@@ -49,24 +72,5 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 	callback = clean_extra_spaces,
 })
 
-----------------------------------------------------
--- Close nvim if the last buffer is just NERDTree --
-----------------------------------------------------
-
-vim.api.nvim_create_autocmd("BufEnter", {
-	pattern = "*",
-	callback = function()
-		if vim.fn.tabpagenr("$") == 1 and vim.fn.winnr("$") == 1 and vim.b.NERDTree and vim.b.NERDTree.isTabTree() then
-			vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(":quit<CR>:<BS>", true, true, true), "n", false)
-		end
-	end,
-})
-
-vim.api.nvim_create_autocmd("BufEnter", {
-	pattern = "*",
-	callback = function()
-		if vim.fn.winnr("$") == 1 and vim.b.NERDTree and vim.b.NERDTree.isTabTree() then
-			vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(":quit<CR>:<BS>", true, true, true), "n", false)
-		end
-	end,
-})
+-- (The "close nvim if NERDTree is the last window" autocmds were removed with
+-- NERDTree; nvim-tree handles this itself in lua/plugins/nvim-tree.lua.)

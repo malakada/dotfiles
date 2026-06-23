@@ -19,7 +19,9 @@ return {
 			{ "<leader>w", group = "windows" },
 			{ "[", group = "prev" },
 			{ "]", group = "next" },
-			{ "g", group = "goto/actions" },
+			-- NOTE: don't register a bare "g" group — which-key turns it into a
+			-- wait-trigger that swallows a pending count, so `43gg` (and visual
+			-- `V` + `43gg`) lands at the top of the file instead of line 43.
 			{ "z", group = "folds/jumps/spelling" },
 		},
 	},

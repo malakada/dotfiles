@@ -7,7 +7,6 @@ return {
 		formatters_by_ft = {
 			-- languages
 			css = { "prettier" },
-			erb = { "erb_format" },
 			eruby = { "erb_format" },
 			-- javascript = { "prettierd", "prettier", stop_after_first = true },
 			-- javascriptreact = { "prettier" },
