@@ -1,0 +1,137 @@
+#!/bin/bash
+self=$0
+while [ -h "$self" ]; do
+  link=$(readlink "$self")
+  case $link in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
+done
+self=$(cd "$(dirname "$self")" && pwd)/${self##*/}
+. "${self%/bin/*}/lib/barista.sh" || exit 1
+
+start_child() {
+  "$CAFFEINATE" -i -w $$ </dev/null >/dev/null 2>&1 &
+  c_pid=$!
+  c_start=$(proc_start "$c_pid")
+}
+
+write_record() {
+  printf '%s|%s|%s|%s|%s\n' $$ "$w_start" "$c_pid" "$c_start" "$since" >"$RECORD.tmp" &&
+    mv "$RECORD.tmp" "$RECORD"
+}
+
+stop_children() {
+  [ -z "$nap" ] || kill "$nap" 2>/dev/null
+  [ -z "$c_pid" ] || kill "$c_pid" 2>/dev/null
+}
+
+release() {
+  log "released: $1"
+  printf '%s|%s\n' "$(now)" "$1" >"$RELEASED"
+  stop_children
+  rm -f "$RECORD"
+  exit 0
+}
+
+remember_working() {
+  local kind pid started status age name cwd
+  while IFS=$SEP read -r kind pid started status age name cwd; do
+    [ "$kind" = working ] || continue
+    grep -qF "$pid$SEP$started$SEP" "$SEEN" 2>/dev/null ||
+      printf '%s\n' "$pid$SEP$started$SEP$name$SEP$cwd" >>"$SEEN"
+  done <<<"$1"
+}
+
+watch() {
+  local snap problem last_problem="" idle_since="" saw_files=""
+  nap="" c_pid=""
+  trap 'stop_children; exit 0' TERM INT
+  trap '' HUP
+  since=$(now)
+  w_start=$(proc_start $$)
+  start_child
+  write_record
+  log "watching (caffeinate pid $c_pid)"
+  while :; do
+    # A missing or foreign record means this watcher has been disowned.
+    if ! read -r owner <"$RECORD" || [ "${owner%%|*}" != $$ ]; then
+      stop_children
+      exit 0
+    fi
+    case $(ps -p "$c_pid" -o stat= 2>/dev/null) in
+      '' | Z*)
+        log "caffeinate exited, restarting it"
+        start_child
+        write_record
+        ;;
+    esac
+
+    snap=$(snapshot)
+    remember_working "$snap"
+    problem=$(printf '%s\n' "$snap" | grep "^unreadable" | head -1 | cut -d "$SEP" -f2)
+    case $'\n'$snap in
+      *$'\n'files*) saw_files=1 ;;
+      *) [ -n "$saw_files" ] || problem=${problem:-no session files found} ;;
+    esac
+    if [ "$problem" != "$last_problem" ]; then
+      log "${problem:+staying awake: }${problem:-session files readable again}"
+      last_problem=$problem
+    fi
+
+    if [ -n "$problem" ] || [[ $'\n'$snap == *$'\n'working* ]]; then
+      idle_since=""
+    else
+      idle_since=${idle_since:-$(now)}
+      [ $(($(now) - idle_since)) -lt "$IDLE_LIMIT" ] ||
+        release "nothing was working for $((IDLE_LIMIT / 60)) minutes"
+    fi
+    [ $(($(now) - since)) -lt "$CAP" ] || release "reached the $((CAP / 3600))h cap"
+
+    sleep "$INTERVAL" &
+    nap=$!
+    wait "$nap"
+  done
+}
+
+start() {
+  command -v jq >/dev/null || { echo "away: jq is required" >&2; exit 1; }
+  command -v "$CAFFEINATE" >/dev/null || { echo "away: $CAFFEINATE not found" >&2; exit 1; }
+  lock || { echo "Another away is starting right now."; exit 0; }
+  if watcher_alive; then
+    echo "Already on since $(clock "$since")."
+    exit 0
+  fi
+  ! read_record || ! same_proc "$c_pid" "$c_start" || kill "$c_pid" 2>/dev/null
+  rm -f "$RECORD" "$RELEASED" "$SEEN"
+
+  # perl setsid: macOS has no setsid(1), and the watcher must outlive the terminal or session's process group.
+  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' /bin/bash "$self" --watch </dev/null >>"$LOG" 2>&1 &
+
+  local tries=50
+  until watcher_alive || [ -f "$RELEASED" ]; do
+    tries=$((tries - 1))
+    [ "$tries" -gt 0 ] || { echo "away: watcher did not start, see $LOG" >&2; exit 1; }
+    sleep 0.1
+  done
+  echo "Keeping the Mac awake until work finishes. Watching:"
+  print_sessions "$(snapshot)"
+  echo "Releases after $((IDLE_LIMIT / 60))m with nothing working, or after $((CAP / 3600))h. Run 'back' when you return."
+  echo "Closing the lid still puts the laptop to sleep."
+}
+
+status() {
+  if watcher_alive; then
+    echo "on since $(clock "$since")"
+  elif [ -f "$RELEASED" ]; then
+    IFS='|' read -r at why <"$RELEASED"
+    echo "off (released $(clock "$at"): $why)"
+  else
+    echo "off"
+  fi
+  print_sessions "$(snapshot)"
+}
+
+case ${1:-} in
+  '') start ;;
+  --status) status ;;
+  --watch) watch ;;
+  *) echo "usage: away [--status]" >&2; exit 64 ;;
+esac
