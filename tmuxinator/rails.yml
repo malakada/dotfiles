@@ -1,4 +1,4 @@
-# ./.config/tmuxinator/rails.yml
+# ~/.config/tmuxinator/rails.yml
 
 #name: rails
 # root: ~/development/<%= @args[0] %>
@@ -9,7 +9,7 @@
 <% WDIR=ENV["PWD"] %>
 <% end %>
 
-name: <%= WDIR.split('/').last  %>
+name: <%= WDIR.split('/').last %>
 root: <%= @args[0] %>
 
 # Optional tmux socket
