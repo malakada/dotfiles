@@ -50,6 +50,10 @@ return {
 			},
 			filters = {
 				dotfiles = false, -- show hidden files by default (like NERDTreeShowHidden=1)
+				-- git_ignored would hide gitignored dotfiles like .env; the custom
+				-- filter hides ignored paths but lets those through.
+				git_ignored = false,
+				custom = Utils.ignored.hide,
 			},
 			-- Modern niceties NERDTree lacked:
 			update_focused_file = { enable = true }, -- highlight/follow the current buffer

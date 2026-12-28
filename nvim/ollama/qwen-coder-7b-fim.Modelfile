@@ -1,0 +1,4 @@
+FROM qwen2.5-coder:7b-base
+# Ollama defaults num_ctx to 2048 and the OpenAI /v1/completions endpoint
+# ignores any num_ctx passed in the request body, so bake it into the model.
+PARAMETER num_ctx 8192

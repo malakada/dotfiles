@@ -116,6 +116,7 @@ return {
 				},
 			},
 			files = {
+				cmd = Utils.ignored.files_cmd,
 				cwd_prompt = false,
 				prompt = Utils.icons.misc.file .. " ",
 			},

@@ -1,12 +1,22 @@
-require:
+plugins:
   - rubocop-rails
   - rubocop-rspec
-  - rubocop-rspec_rails
 
 AllCops:
   NewCops: enable
   TargetRailsVersion: 8.0
-  TargetRubyVersion: 3.4.1
+  TargetRubyVersion: 4.0.10
+  SuggestExtensions: false
+  Exclude:
+    - bin/*
+    - db/*schema.rb
+    - vendor/**/* # CI ???
+    - node_modules/**/*
+    - tmp/**/*
+    - .git/**/*
+    - docker-volumes/**/*
+    - storage/**/*
+
 
 Layout/ArgumentAlignment:
   Enabled: true
@@ -23,6 +33,7 @@ Metrics/AbcSize:
   Exclude:
     - db/schema.rb
     - db/migrate/*.rb
+    - db/seeds/*.rb
 
 Metrics/BlockLength:
   Enabled: true
@@ -33,9 +44,11 @@ Metrics/BlockLength:
     - config/initializers/*.rb
     - db/schema.rb
     - db/migrate/*.rb
+    - lib/tasks/*.rake
 
 Metrics/ClassLength:
   Enabled: true
+  Max: 110
   CountAsOne: ["array", "hash", "method_call"]
 
 Metrics/MethodLength:
@@ -45,7 +58,7 @@ Metrics/MethodLength:
   Exclude:
     - db/schema.rb
     - db/migrate/*.rb
-
+    - db/seeds/*.rb
 Metrics/ModuleLength:
   Enabled: true
   CountAsOne: ["array", "hash", "method_call"]
@@ -55,6 +68,21 @@ Naming/VariableNumber:
   EnforcedStyle: snake_case
   Exclude:
     - config/initializers/*.rb
+    - spec/**/*.rb # no, no, no ... tests should be easy to write
+  AllowedIdentifiers:
+    - v1
+    - h1 # HTML heading tags passed to content_tag, not "variable numbers"
+    - h2
+    - h3
+    - h4
+    - h5
+    - h6
+    - popen3
+    - font_woff2
+    - latency_p50
+    - latency_p75
+    - latency_p95
+    - google_oauth2
 
 Rails/HasAndBelongsToMany:
   Enabled: false
@@ -62,15 +90,18 @@ Rails/HasAndBelongsToMany:
 Rails/HelperInstanceVariable:
   Enabled: false
 
+Rails/BulkChangeTable:
+  Database: postgresql
+
 Rails/Output:
   Enabled: true
   Exclude:
-  - db/seeds/*.rb
-  - db/seeds/**/*.rb
+    - db/seeds/*.rb
+    - db/seeds/**/*.rb
 
 RSpec/ExampleLength:
   Enabled: true
-  Max: 6
+  Max: 20
   CountAsOne: ["array", "hash", "method_call"]
 
 RSpec/Focus:
@@ -113,6 +144,48 @@ Style/TrailingCommaInArrayLiteral:
   EnforcedStyleForMultiline: comma
 
 Style/TrailingCommaInHashLiteral:
-  Enabled: true
-  EnforcedStyleForMultiline: comma
+  Enabled: false # nope
 
+RSpec/MultipleExpectations:
+  Enabled: false # whatever man. that's just like your opinion, man
+
+RSpec/AnyInstance:
+  Enabled: false # sometimes we actually *want* to test class methods...
+
+RSpec/ContextWording:
+  Enabled: false # don't make testing hard
+
+RSpec/IndexedLet:
+  Enabled: false # nope
+
+RSpec/NamedSubject:
+  Enabled: false # also, nope
+
+Metrics/CyclomaticComplexity:
+  Exclude:
+    - db/seeds/*.rb
+
+Metrics/PerceivedComplexity:
+  Exclude:
+    - db/seeds/*.rb
+
+RSpec/MessageSpies:
+  Enabled: false # if someone is writing specs, that's good
+
+RSpec/StubbedMock:
+  Enabled: false # same as above
+
+RSpec/DescribeClass:
+  Enabled: false # describe how you like
+
+RSpec/RepeatedExampleGroupBody:
+  Enabled: false # TODO: these require closer inspection
+
+RSpec/RepeatedExample:
+  Enabled: false # TODO: these require closer inspection
+
+Lint/UselessConstantScoping: # this happens when you put a constant under a private specifier. It really doesn't matter
+  Enabled: false
+
+Rails/LexicallyScopedActionFilter:
+  Enabled: true

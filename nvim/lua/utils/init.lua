@@ -2,6 +2,7 @@ local M = {
 	colors = require("utils.colors"),
 	fzf = require("utils.fzf"),
 	icons = require("utils.icons"),
+	ignored = require("utils.ignored"),
 	lsp = require("utils.lsp"),
 	redir = require("utils.redir"),
 }

@@ -1,0 +1,17 @@
+{
+  "Profiles": [
+    {
+      "Name": "nvim",
+      "Guid": "nvim-recmono-0001",
+      "Dynamic Profile Parent Name": "Default",
+      "Normal Font": "RecMonoCasualNFM 13",
+      "Non Ascii Font": "RecMonoCasualNFM 13",
+      "Use Non-ASCII Font": false,
+      "Ambiguous Double Width": false,
+      "Use Bold Font": true,
+      "Use Italic Font": true,
+      "ASCII Anti Aliased": true,
+      "Non-ASCII Anti Aliased": true
+    }
+  ]
+}
