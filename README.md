@@ -71,3 +71,7 @@ Some configurations cannot be automated through the script and require manual st
 - **Color Scheme**: Set iTerm2's color preset to Solarized Dark via `iTerm2 > Preferences > Profiles > Colors > Color Presets`.
 
 - **Appearance options**: Enable 'Hide scrollbars' in `iTerm2 > Preferences > Appearance > Windows`. Also, enable 'Preserve window size when tab bar shows or hides' and 'Support basic HTML tags in tab titles' in `iTerm2 > Preferences > Appearance > Tabs`.
+
+## claude-barista
+
+Keeps the Mac awake while Claude Code sessions finish. Installed separately from `setup.sh`; see [claude-barista/README.md](claude-barista/README.md).

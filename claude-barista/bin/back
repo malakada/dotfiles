@@ -1,0 +1,77 @@
+#!/bin/bash
+self=$0
+while [ -h "$self" ]; do
+  link=$(readlink "$self")
+  case $link in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
+done
+. "$(cd "$(dirname "$self")/.." && pwd)/lib/barista.sh" || exit 1
+
+[ $# -eq 0 ] || { echo "usage: back" >&2; exit 64; }
+lock 25 || { echo "back: another away/back is running, try again" >&2; exit 1; }
+
+if [ ! -f "$RECORD" ] && [ ! -f "$RELEASED" ]; then
+  echo "claude-barista was not on."
+  exit 0
+fi
+
+stop_verified() {
+  local tries=30
+  same_proc "$1" "$2" || return 0
+  kill "$1" 2>/dev/null
+  while same_proc "$1" "$2"; do
+    tries=$((tries - 1))
+    if [ "$tries" -le 0 ]; then
+      kill -9 "$1" 2>/dev/null
+      return
+    fi
+    sleep 0.1
+  done
+}
+
+if watcher_alive; then
+  stop_verified "$w_pid" "$w_start"
+  stop_verified "$c_pid" "$c_start"
+  echo "Stopped keeping the Mac awake (on since $(clock "$since"))."
+  log "stopped by back"
+elif [ -f "$RELEASED" ]; then
+  IFS='|' read -r at why <"$RELEASED"
+  echo "Already released at $(clock "$at"): $why."
+else
+  stop_verified "$c_pid" "$c_start"
+  echo "The watcher had stopped unexpectedly (see $LOG)."
+fi
+
+snap=$(snapshot)
+finished="" working="" waiting="" other=""
+while IFS=$SEP read -r kind pid started status age name cwd; do
+  case $kind in
+    working) working+=$(describe "$name" "$status" "$age" "$cwd")$'\n' ;;
+    waiting) waiting+=$(describe "$name" "$status" "$age" "$cwd")$'\n' ;;
+    other) other+=$(describe "$name" "$status" "$age" "$cwd")$'\n' ;;
+  esac
+done <<<"$snap"
+
+if [ -f "$SEEN" ]; then
+  while IFS=$SEP read -r pid started name cwd; do
+    line=$(printf '%s\n' "$snap" | grep -F "$SEP$pid$SEP$started$SEP" | head -1)
+    case $line in
+      '') finished+=$(describe "$name" exited "" "$cwd")$'\n' ;;
+      idle$SEP*)
+        IFS=$SEP read -r kind pid started status age name cwd <<<"$line"
+        finished+=$(describe "$name" "$status" "$age" "$cwd")$'\n'
+        ;;
+    esac
+  done <"$SEEN"
+fi
+
+section() {
+  [ -z "$2" ] || printf '%s:\n%s' "$1" "$2"
+}
+section "Finished while you were away" "$finished"
+section "Still working" "$working"
+section "Waiting on you" "$waiting"
+section "Other status" "$other"
+[ -n "$finished$working$waiting$other" ] || echo "No sessions finished, working or waiting."
+[[ $'\n'$snap != *$'\n'unreadable* ]] || echo "warning: some session files could not be read."
+
+rm -f "$RECORD" "$RELEASED" "$SEEN"
