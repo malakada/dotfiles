@@ -153,6 +153,36 @@ return {
 			settings = { css = { lint = { unknownAtRules = "ignore" } } },
 		})
 
+		-- Tailwind: stop it watching/scanning dirs the app writes to at runtime.
+		-- The server forks a throwaway `oxide-helper` process every time it
+		-- re-scans the project, and a file-watcher event is what triggers a
+		-- re-scan. With no excludes it watches the whole tree — including a Rails
+		-- app's tmp/, log/, storage/, public/ — which the dev server writes to
+		-- constantly, so it re-scanned in a loop and leaked ~100 helper processes
+		-- (fans at full tilt). files.exclude REPLACES the server's defaults, so
+		-- the .git/node_modules/.hg/.svn entries have to be repeated here.
+		vim.lsp.config("tailwindcss", {
+			settings = {
+				tailwindCSS = {
+					files = {
+						exclude = {
+							"**/.git/**",
+							"**/node_modules/**",
+							"**/.hg/**",
+							"**/.svn/**",
+							"**/tmp/**",
+							"**/log/**",
+							"**/storage/**",
+							"**/public/**",
+							"**/coverage/**",
+							"**/vendor/**",
+							"**/.bundle/**",
+						},
+					},
+				},
+			},
+		})
+
 		-- Bash
 		vim.lsp.config("bashls", {
 			settings = { bashIde = { shellcheckArguments = { "-e", "SC2086" } } },
@@ -161,6 +191,18 @@ return {
 		-- Ruby: run rubocop's LSP through Bundler so it uses the project's gem
 		vim.lsp.config("rubocop", {
 			cmd = { "bundle", "exec", "rubocop", "--lsp" },
+		})
+
+		-- Ruby LSP: silence the "Migrations are pending — run them?" popup that
+		-- the Rails addon throws up whenever it detects unapplied migrations.
+		vim.lsp.config("ruby_lsp", {
+			init_options = {
+				addonSettings = {
+					["Ruby LSP Rails"] = {
+						enablePendingMigrationsPrompt = false,
+					},
+				},
+			},
 		})
 
 		-- YAML (Rails configs, CI files, etc.). Uses yaml-language-server's own

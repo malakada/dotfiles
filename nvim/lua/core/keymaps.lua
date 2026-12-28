@@ -8,6 +8,13 @@ vim.api.nvim_set_keymap("n", "<C-k>", "<C-W>k", { noremap = true })
 vim.api.nvim_set_keymap("n", "<C-h>", "<C-W>h", { noremap = true })
 vim.api.nvim_set_keymap("n", "<C-l>", "<C-W>l", { noremap = true })
 
+-- Clear search highlight with Esc. This also dismisses Noice's search-count
+-- virtualtext (the "/foo  W [1/1]" label): Noice runs a timer that clears it
+-- once hlsearch is off (see noice util/hacks.lua fix_nohlsearch), and nothing
+-- else in this config ever turns hlsearch back off — so without this the label
+-- and highlight stick around even after a failed search.
+vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlight" })
+
 -- Move a line of text using ALT+[jk] or Command+[jk] on mac
 vim.api.nvim_set_keymap("n", "<M-j>", "mz:m+<cr>`z", { noremap = true })
 vim.api.nvim_set_keymap("n", "<M-k>", "mz:m-2<cr>`z", { noremap = true })

@@ -24,7 +24,7 @@ require("lazy").setup({
 		enabled = true,
 	},
 	install = {
-		colorscheme = { "everforest" },
+		colorscheme = { "nordic" },
 	},
 	concurrency = #vim.loop.cpu_info(),
 	checker = {

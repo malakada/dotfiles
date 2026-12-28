@@ -33,11 +33,16 @@ vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "CursorHo
 	end,
 })
 
--- Let me know when a buffer was reloaded from disk.
+-- `checktime` reloads every changed buffer, but it only repaints the focused
+-- window — inactive splits keep showing stale text until you touch them. Force
+-- a redraw so files reloaded in other panes refresh immediately too. Reload
+-- silently — no notification, since the on-disk change is expected.
 vim.api.nvim_create_autocmd("FileChangedShellPost", {
 	pattern = "*",
 	callback = function()
-		vim.notify("File changed on disk — buffer reloaded.", vim.log.levels.WARN)
+		vim.schedule(function()
+			vim.cmd("redraw!")
+		end)
 	end,
 })
 
