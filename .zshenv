@@ -91,7 +91,6 @@ export PATH="/opt/homebrew/bin:$PATH"
 # Homebrew sqlite3
 export PATH="/opt/homebrew/opt/sqlite/bin:$PATH"
 
-
 # PostgreSQL
 export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
 
@@ -101,9 +100,8 @@ export PATH="$HOME/.cargo/bin:$PATH"
 # NVM
 export PATH="/opt/homebrew/opt/nvm:$PATH"
 
-# Ruby
-export PATH="/opt/homebrew/opt/ruby/bin:$PATH"
-export PATH="gem environment gemdir/bin:$PATH"
+# Claude Code CLI
+export PATH="$HOME/.local/bin:$PATH"
 
 #################
 # Configuration #
@@ -113,8 +111,12 @@ export PATH="gem environment gemdir/bin:$PATH"
 export LDFLAGS="-L/opt/homebrew/opt/sqlite/lib"
 export CPPFLAGS="-I/opt/homebrew/opt/sqlite/include"
 
-# For pkg-config to find sqlite you may need to set:
-export PKG_CONFIG_PATH="/opt/homebrew/opt/sqlite/lib/pkgconfig"
+# For compilers to find libpq you may need to set:
+export LDFLAGS="$LDFLAGS -L/opt/homebrew/opt/libpq/lib"
+export CPPFLAGS="$CPPFLAGS -I/opt/homebrew/opt/libpq/include"
+
+# For pkg-config to find libpq and sqlite you may need to set:
+export PKG_CONFIG_PATH="/opt/homebrew/opt/libpq/lib/pkgconfig:/opt/homebrew/opt/sqlite/lib/pkgconfig"
 
 # Hide Homebrew hints
 export HOMEBREW_NO_ENV_HINTS=1
@@ -127,8 +129,8 @@ export NVM_DIR="$HOME/.nvm"
 # for node
 export NODE_OPTIONS="--max-old-space-size=4096"
 
-# Ruby & Rails related
-export GEM_HOME="$HOME/.gem"
+# # Ruby & Rails related
+# export GEM_HOME="$HOME/.gem"
 
 # Rust
 . "$HOME/.cargo/env"
@@ -143,3 +145,18 @@ export GPG_TTY=$(tty)
 
 # Don't display a window title in tmux
 export DISABLE_AUTO_TITLE=true
+
+# Pico stuff
+export PICO_SDK_PATH="$HOME/pico/pico-sdk"
+
+# AI
+# unset ANTHROPIC_BASE_URL
+unset OPENAI_API_BASE
+unset OPENAI_BASE_URL
+
+# # ASDF Ruby gem configuration
+# unset GEM_HOME
+# unset GEM_PATH
+
+# playwright-cli: use bundled Chromium, not the installed Chrome app
+export PLAYWRIGHT_MCP_BROWSER=chromium
