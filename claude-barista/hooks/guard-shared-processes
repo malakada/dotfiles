@@ -1,0 +1,171 @@
+#!/bin/bash
+input=$(cat) || exit 0
+case $input in
+  *caffeinate* | *[Cc]hrom* | *[Pp]laywright* | *headless_shell* | *close-all* | *kill-all*) ;;
+  *) exit 0 ;;
+esac
+command=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
+
+verdict=$(printf '%s\n' "$command" | LC_ALL=C awk '
+  function base(w) { sub(/.*\//, "", w); return w }
+  function target(text) {
+    text = tolower(text)
+    if (text ~ /caffeinate/) return "caffeinate"
+    if (text ~ /chrome|chromium|playwright|headless_shell/) return "browser"
+    return ""
+  }
+  function judge(v) { if (v != "" && verdict == "") verdict = v }
+
+  function check(w, n, subs, piped,    i, p, a, viaxargs, args, zero) {
+    i = 1
+    while (i <= n) {
+      p = base(w[i])
+      if (w[i] ~ /^[A-Za-z_][A-Za-z0-9_]*\+?=/ || p ~ /^(if|then|elif|else|do|while|until|!|time)$/) { i++; continue }
+      if (p ~ /^(sudo|env|nohup|command|exec|nice|xargs|timeout)$/) {
+        if (p == "command" && w[i+1] ~ /^-[vV]/) return
+        if (p == "xargs") viaxargs = 1
+        for (i++; i <= n && w[i] ~ /^-/; i++)
+          if ((p == "sudo" && w[i] ~ /^-[ugp]$/) || (p == "env" && w[i] == "-u") || (p == "nice" && w[i] == "-n") || (p == "xargs" && w[i] ~ /^-[InPL]$/)) i++
+        if (p == "timeout") i++
+        continue
+      }
+      if (p ~ /^(npx|bunx|pnpm|yarn)$/) {
+        for (i++; i <= n && (w[i] ~ /^-/ || w[i] == "dlx" || w[i] == "exec"); i++)
+          if (w[i] == "-p" || w[i] == "--package") i++
+        continue
+      }
+      break
+    }
+    if (i > n) return
+    p = base(w[i])
+    for (a = i + 1; a <= n; a++) args = args " " w[a]
+
+    if (p == "caffeinate") judge("caffeinate")
+    else if (p == "pkill" || p == "killall") judge(target(args " " subs))
+    else if (p == "kill") {
+      for (a = i + 1; a <= n; a++) if (w[a] == "-0" || w[a] == "-l") zero = 1
+      if (zero) return
+      if (subs ~ /(pgrep|pidof|grep)/) judge(target(subs))
+      if (viaxargs && piped ~ /(pgrep|pidof|grep)/ && piped !~ /grep -v/) judge(target(piped))
+    } else if (p == "playwright-cli" || w[i] ~ /^@playwright\/cli(@.*)?$/ || (p == "playwright" && w[i+1] == "cli")) {
+      if (p == "playwright") i++
+      for (a = i + 1; a <= n && w[a] ~ /^-/; a++)
+        if (w[a] == "-s" || w[a] == "--session" || w[a] == "--config") a++
+      if (w[a] == "kill-all" || w[a] == "close-all") judge("browser")
+    }
+  }
+
+  function parse(close_ch,    c, two, word, has, w, n, subs, piped, text, depth, redirect, q, inner, delim, dash, line, k) {
+    while (pos <= len) {
+      c = substr(src, pos, 1)
+      two = substr(src, pos, 2)
+      if (c == close_ch && !(c == ")" && depth > 0)) { pos++; break }
+      if (c == "\\") {
+        if (substr(two, 2) != "\n") { word = word substr(two, 2); has = 1 }
+        pos += 2
+      } else if (c == "\047") {
+        q = index(substr(src, pos + 1), "\047")
+        if (!q) { pos = len + 1; break }
+        word = word substr(src, pos + 1, q - 1); has = 1
+        pos += q + 1
+      } else if (c == "\"") {
+        has = 1
+        for (pos++; pos <= len && (c = substr(src, pos, 1)) != "\""; ) {
+          if (c == "\\") { word = word substr(src, pos + 1, 1); pos += 2 }
+          else if (substr(src, pos, 2) == "$(" && substr(src, pos, 3) != "$((") { pos += 2; inner = parse(")"); subs = subs " " inner }
+          else if (c == "`") { pos++; inner = parse("`"); subs = subs " " inner }
+          else { word = word c; pos++ }
+        }
+        pos++
+      } else if (substr(src, pos, 3) == "$((") {
+        q = index(substr(src, pos), "))")
+        pos += q ? q + 1 : len
+        has = 1
+      } else if (two == "$(" || c == "`") {
+        pos += (c == "`") ? 1 : 2
+        inner = parse((c == "`") ? "`" : ")")
+        subs = subs " " inner; has = 1
+      } else if (c == "#" && !has) {
+        while (pos <= len && substr(src, pos, 1) != "\n") pos++
+      } else if (two == "<<" && substr(src, pos, 3) != "<<<") {
+        pos += 2
+        dash = 0
+        if (substr(src, pos, 1) == "-") { dash = 1; pos++ }
+        while (substr(src, pos, 1) ~ /[ \t]/) pos++
+        delim = ""
+        while (pos <= len && (c = substr(src, pos, 1)) !~ /[ \t\n;&|<>()]/) {
+          if (c !~ /[\047"\\]/) delim = delim c
+          pos++
+        }
+        heredocs++; hd[heredocs] = delim; hddash[heredocs] = dash
+      } else if (c == "<" || c == ">" || two == "&>") {
+        if (has && word !~ /^[0-9]+$/) { w[++n] = word }
+        word = ""; has = 0
+        while (substr(src, pos, 1) ~ /[<>&|]/) pos++
+        redirect = 1
+      } else if (c ~ /[ \t\n;&|()]/) {
+        if (has) {
+          if (redirect) redirect = 0
+          else if (word != "{" && word != "}") w[++n] = word
+          word = ""; has = 0
+        }
+        pos++
+        if (c !~ /[ \t]/) {
+          if (n) {
+            check(w, n, subs, piped)
+            line = ""
+            for (k = 1; k <= n; k++) line = line " " w[k]
+            text = text line subs
+          }
+          if (c == "|" && two != "||") piped = piped line subs
+          else piped = ""
+          if (two == "||" || two == "&&") pos++
+          n = 0; subs = ""; redirect = 0; line = ""
+          if (c == "(") depth++
+          if (c == ")") depth--
+          if (c == "\n") {
+            for (k = 1; k <= heredocs; k++) {
+              while (pos <= len) {
+                q = index(substr(src, pos), "\n")
+                line = q ? substr(src, pos, q - 1) : substr(src, pos)
+                pos += q ? q : len
+                if (hddash[k]) sub(/^\t+/, "", line)
+                if (line == hd[k]) break
+              }
+            }
+            heredocs = 0; line = ""
+          }
+        }
+      } else {
+        word = word c; has = 1
+        pos++
+      }
+    }
+    if (has && !redirect) w[++n] = word
+    if (n) {
+      check(w, n, subs, piped)
+      for (k = 1; k <= n; k++) text = text " " w[k]
+      text = text subs
+    }
+    return text
+  }
+
+  { src = src $0 "\n" }
+  END {
+    len = length(src); pos = 1
+    parse("")
+    print verdict
+  }
+' 2>/dev/null) || exit 0
+
+case $verdict in
+  caffeinate)
+    echo "Blocked by claude-barista: agents don't start or kill caffeinate. The 'away' and 'back' commands own it: run 'away' when the user is stepping away and 'back' when they return." >&2
+    exit 2
+    ;;
+  browser)
+    echo "Blocked by claude-barista: this would close other agents' browsers. Use your own session (playwright-cli -s=<name> ...) and close only that one (playwright-cli -s=<name> close). Stop only processes you started, by PID." >&2
+    exit 2
+    ;;
+esac
+exit 0
