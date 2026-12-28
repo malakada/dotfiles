@@ -8,7 +8,7 @@ One place to keep the Mac awake while Claude Code sessions finish, plus a guardr
 ./install.sh
 ```
 
-Run it from the main checkout, not a linked git worktree. It links `away` and `back` into `~/.local/bin`, a PreToolUse hook into `~/.claude/hooks/`, a rules file into `~/.claude/rules/`, and adds one hook entry to `~/.claude/settings.json` (backed up first).
+It copies the scripts to `~/.local/share/claude-barista`, so nothing runs from this repo; re-run it after pulling changes. It links `away` and `back` into `~/.local/bin`, a PreToolUse hook into `~/.claude/hooks/` and a rules file into `~/.claude/rules/`, and adds one hook entry to `~/.claude/settings.json` (backed up first).
 
 ## Use
 

@@ -2,6 +2,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")" && pwd -P)
+app=$HOME/.local/share/claude-barista
 claude=$HOME/.claude
 settings=$claude/settings.json
 hook_command='"$HOME/.claude/hooks/guard-shared-processes"'
@@ -50,23 +51,30 @@ rewrite_settings() {
   fi
 }
 
+copy_app() {
+  local staged
+  mkdir -p "$(dirname "$app")"
+  staged=$(mktemp -d "$app.XXXXXX")
+  cp -R "$root/bin" "$root/lib" "$root/hooks" "$root/rules" "$staged/"
+  chmod 755 "$staged"
+  rm -rf "$app"
+  mv "$staged" "$app"
+}
+
 install() {
-  local dir=$root src dest
-  while [ "$dir" != / ]; do
-    if [ -f "$dir/.git" ] && grep -q '/worktrees/' "$dir/.git"; then
-      die "this is a linked git worktree; install from the main checkout so the links don't dangle"
-    fi
-    dir=$(dirname "$dir")
-  done
+  local src dest
   command -v jq >/dev/null || die "jq is required"
   resolve_settings
   while IFS=: read -r src dest; do
     [ ! -e "$dest" ] && [ ! -L "$dest" ] || ours "$dest" "$src" || die "$dest already exists and is not ours; move it first"
   done <<<"$links"
 
+  [ ! -e "$app" ] || [ -f "$app/bin/away" ] || die "$app already exists and is not ours; move it first"
+
+  copy_app
   while IFS=: read -r src dest; do
     mkdir -p "$(dirname "$dest")"
-    ln -sfn "$root/$src" "$dest"
+    ln -sfn "$app/$src" "$dest"
   done <<<"$links"
 
   has_entry || rewrite_settings --arg c "$hook_command" \
@@ -91,6 +99,7 @@ uninstall() {
   while IFS=: read -r src dest; do
     ! ours "$dest" "$src" || rm "$dest"
   done <<<"$links"
+  [ ! -f "$app/bin/away" ] || rm -rf "$app"
   echo "Uninstalled."
 }
 

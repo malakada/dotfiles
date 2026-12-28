@@ -261,13 +261,17 @@ JSON
   [ "$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$real")" = other ] || fail "other hook kept"
   check "settings stays a symlink" test -L "$s"
   check "links resolve" test -x "$HOME/.local/bin/away"
+  mv "$copy" "$copy.gone"
   has "off" "$("$HOME/.local/bin/away" --status)"
   has "was not on" "$("$HOME/.local/bin/back")"
+  check "hook runs without the repo" "$HOME/.claude/hooks/guard-shared-processes" </dev/null
+  mv "$copy.gone" "$copy"
   check "backup" ls "$HOME"/.claude/settings.json.backup-*
   check "uninstall" "$copy/install.sh" --uninstall
   check "uninstall twice" "$copy/install.sh" --uninstall
   [ "$(jq -S . "$real")" = "$before" ] || fail "settings restored"
   check "links removed" test ! -e "$HOME/.local/bin/away" -a ! -e "$HOME/.claude/rules/claude-barista.md"
+  check "copy removed" test ! -e "$HOME/.local/share/claude-barista"
 
   rm "$s"
   check "install without settings" "$copy/install.sh"
@@ -283,10 +287,6 @@ JSON
 
   echo '{nope' >"$s"
   "$copy/install.sh" >/dev/null 2>&1 && fail "must reject invalid settings"
-  rm "$s"
-  echo "gitdir: /x/.git/worktrees/y" >"$dir/repo/.git"
-  out=$("$copy/install.sh" 2>&1) && fail "must refuse a worktree"
-  has "worktree" "$out"
 }
 
 groups="idle_release shell_cutoff fail_awake_and_cap missing_and_dead double_start reused_pid hook install"
